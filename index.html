@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Interactive Bio-CAD & Self-Healing Morphogenesis Lab: Gray-Scott anisotropic reaction-diffusion with Marching Squares SVG/STL CAD export, 16-channel Sobel Neural Cellular Automata (NCA), and decentralized Swarm Graph-NCA."
+    />
+    <title>Morphogenesis Lab — Bio-CAD &amp; Self-Healing Workbench</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="masthead">
+        <div>
+          <p class="eyebrow">
+            Bio-CAD &amp; Self-Healing Morphogenesis · Gray-Scott PDE · Sobel NCA (2020) · Swarm Graph-NCA
+          </p>
+          <h1>Morphogenesis Lab</h1>
+          <p class="lede">
+            Grow 2D/2.5D porous scaffolds, microfluidic labyrinths, and self-healing living structures. Inspect live SLA/FDM printability metrics, export watertight 1:1 mm CAD files, or sever tissue and watch decentralized regeneration.
+          </p>
+        </div>
+        <div class="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="status-text">Ready</span>
+        </div>
+      </header>
+
+      <nav class="domain-tabs" role="tablist" aria-label="Morphogenesis lab modules">
+        <button type="button" role="tab" data-tab="grayscott" aria-selected="true">
+          1. Gray-Scott Bio-CAD
+        </button>
+        <button type="button" role="tab" data-tab="nca" aria-selected="false">
+          2. Self-Healing NCA
+        </button>
+        <button type="button" role="tab" data-tab="swarm" aria-selected="false">
+          3. Swarm Graph-NCA
+        </button>
+      </nav>
+
+      <div class="workspace">
+        <section class="stage" aria-labelledby="stage-heading">
+          <h2 id="stage-heading" class="visually-hidden">Interactive morphogenesis canvas</h2>
+          <div class="stage-toolbar">
+            <div class="toolbar-group">
+              <button id="btn-run" class="primary" type="button" aria-pressed="true">Pause</button>
+              <button id="btn-step" type="button">Step</button>
+              <button id="btn-restart" type="button">Restart</button>
+              <button id="btn-nca-cut35" class="danger-btn" type="button" hidden>
+                Scalpel Cut 35%
+              </button>
+              <button id="btn-swarm-cut25" class="danger-btn" type="button" hidden>
+                Delete 25% Robots
+              </button>
+            </div>
+            <div class="toolbar-group">
+              <button id="btn-export-png" type="button">Export PNG</button>
+              <button id="btn-export-svg" type="button">Export SVG (1:1 mm)</button>
+              <button id="btn-export-stl" type="button">Export STL (2.5D)</button>
+              <button id="btn-export-json" type="button">Export Metrics (.json)</button>
+            </div>
+          </div>
+
+          <div class="canvas-frame">
+            <canvas
+              id="stage-canvas"
+              width="900"
+              height="600"
+              role="img"
+              aria-label="Morphogenesis simulation viewport"
+            ></canvas>
+          </div>
+
+          <div class="metrics-strip" aria-label="Live fabrication and recovery metrics">
+            <div class="metric-card">
+              <span id="m1-label" class="metric-label">Porosity</span>
+              <strong id="m1-val" class="metric-value">—</strong>
+            </div>
+            <div class="metric-card">
+              <span id="m2-label" class="metric-label">Connected / Islands</span>
+              <strong id="m2-val" class="metric-value">—</strong>
+            </div>
+            <div class="metric-card">
+              <span id="m3-label" class="metric-label">Specific Surface</span>
+              <strong id="m3-val" class="metric-value">—</strong>
+            </div>
+            <div class="metric-card">
+              <span id="m4-label" class="metric-label">Min Wall Thickness</span>
+              <strong id="m4-val" class="metric-value">—</strong>
+            </div>
+            <div class="metric-card spark-card">
+              <span id="spark-legend" class="metric-label">
+                History (<span class="legend-a">Porosity</span> · <span class="legend-b">SSA</span>)
+              </span>
+              <canvas
+                id="sparkline"
+                width="220"
+                height="44"
+                aria-label="Live metric history"
+              ></canvas>
+            </div>
+          </div>
+
+          <div class="inspector-bar">
+            <p id="inspector-text">Move cursor over the 90 × 60 mm plate to inspect or paint.</p>
+            <span id="cad-status-badge" class="cad-badge is-pass">SLA Pass</span>
+          </div>
+          <p id="cad-warning-bar" class="cad-warning-bar" hidden></p>
+          <p id="stats-line" class="stats">0 ticks · 0 fps</p>
+        </section>
+
+        <aside class="sidebar" aria-label="Simulation controls">
+          <!-- Tab 1: Gray-Scott Bio-CAD -->
+          <div id="panel-grayscott">
+            <section class="panel">
+              <h2>Gray-Scott Morphospace</h2>
+              <label class="field">
+                Bio-CAD Preset
+                <select id="gs-preset">
+                  <option value="coral">Coral / Bone Scaffold (F=0.0545, k=0.0620)</option>
+                  <option value="labyrinth">Cooling Labyrinth (F=0.0290, k=0.0570)</option>
+                  <option value="mitosis">Mitosis / Vesicle Split (F=0.0367, k=0.0649)</option>
+                  <option value="spots">Tactile Pillar Array (F=0.0350, k=0.0650)</option>
+                </select>
+              </label>
+
+              <div class="phase-wrap">
+                <canvas
+                  id="phase-canvas"
+                  width="260"
+                  height="185"
+                  aria-label="Interactive F/k phase diagram picker"
+                ></canvas>
+              </div>
+
+              <label class="field">
+                <span class="field-line">
+                  <span>Feed rate F</span>
+                  <output id="gs-f-val" for="gs-f">0.0545</output>
+                </span>
+                <input id="gs-f" type="range" min="0.01" max="0.08" step="0.0005" value="0.0545" />
+              </label>
+
+              <label class="field">
+                <span class="field-line">
+                  <span>Kill rate k</span>
+                  <output id="gs-k-val" for="gs-k">0.0620</output>
+                </span>
+                <input id="gs-k" type="range" min="0.045" max="0.072" step="0.0005" value="0.062" />
+              </label>
+
+              <label class="field">
+                <span class="field-line">
+                  <span>Time step Δt (CFL guarded)</span>
+                  <output id="gs-dt-val" for="gs-dt">0.85</output>
+                </span>
+                <input id="gs-dt" type="range" min="0.2" max="1.6" step="0.05" value="0.85" />
+              </label>
+            </section>
+
+            <section class="panel" style="margin-top: 0.75rem;">
+              <h2>Stress-Path Brush &amp; Tools</h2>
+              <div class="tool-grid" role="group" aria-label="Gray-Scott brush tool">
+                <button type="button" data-gs-tool="anisotropy" aria-pressed="true">
+                  Anisotropy Flow
+                </button>
+                <button type="button" data-gs-tool="seed" aria-pressed="false">Seed Morphogen</button>
+                <button type="button" data-gs-tool="erase" aria-pressed="false">Erase Void</button>
+                <button type="button" id="gs-clear-aniso">Reset Tensor</button>
+              </div>
+              <label class="field">
+                Stress Field Preset
+                <select id="gs-aniso-preset">
+                  <option value="none">Isotropic (9-pt stencil)</option>
+                  <option value="horizontal">Uniaxial Horizontal Channels</option>
+                  <option value="diagonal">45° Shear Lattice</option>
+                  <option value="radial">Radial Pore Alignment</option>
+                </select>
+              </label>
+              <p class="explanation">
+                Drag across the plate with <strong>Anisotropy Flow</strong> to orient tensor
+                <code>D(x)</code> along load or cooling streamlines.
+              </p>
+            </section>
+
+            <section class="panel" style="margin-top: 0.75rem;">
+              <h2>Bio-CAD &amp; Printability</h2>
+              <label class="field">
+                Printer Profile
+                <select id="gs-printer">
+                  <option value="sla">SLA Resin (min 0.10 mm wall)</option>
+                  <option value="fdm">FDM Nozzle (min 0.40 mm wall)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-line">
+                  <span>Iso-contour threshold</span>
+                  <output id="gs-iso-val" for="gs-iso">0.23</output>
+                </span>
+                <input id="gs-iso" type="range" min="0.1" max="0.4" step="0.01" value="0.23" />
+              </label>
+              <label class="field">
+                <span class="field-line">
+                  <span>2.5D Extrusion height (mm)</span>
+                  <output id="gs-height-val" for="gs-height">2.50</output>
+                </span>
+                <input id="gs-height" type="range" min="0.6" max="8.0" step="0.2" value="2.5" />
+              </label>
+              <label class="field">
+                Color Map
+                <select id="gs-palette">
+                  <option value="bio">Bio-Scaffold Lime</option>
+                  <option value="thermal">Microfluidic Thermal</option>
+                  <option value="blueprint">CAD Blueprint</option>
+                </select>
+              </label>
+              <div class="check-list">
+                <label class="check-item">
+                  <input type="checkbox" id="gs-show-contours" checked /> Marching Squares contours
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="gs-show-aniso" checked /> Stress tensor vectors D(x)
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="gs-show-islands" checked /> Highlight floating islands
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="gs-show-thin" checked /> Thin-wall warning overlay
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="gs-invert" /> Invert solid / pore phase
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="gs-baseplate" checked /> Add 1.0 mm STL baseplate
+                </label>
+              </div>
+            </section>
+          </div>
+
+          <!-- Tab 2: Self-Healing NCA -->
+          <div id="panel-nca" hidden>
+            <section class="panel">
+              <h2>NCA Weight Pack (48 → 64 → 16)</h2>
+              <label class="field">
+                Pre-trained Tissue Morphology
+                <select id="nca-pack">
+                  <option value="target-ring">Target Ring (Vascular Annulus)</option>
+                  <option value="soft-gripper">Soft Gripper (2-Jaw Actuator)</option>
+                  <option value="porous-patch">Porous Bio-Patch (4-Fenestration)</option>
+                </select>
+              </label>
+              <label class="field">
+                Channel Inspector
+                <select id="nca-view">
+                  <option value="rgba">Living Tissue (RGBA Composite)</option>
+                  <option value="sobel">Sobel Gradient |∇α| (Wound Edge)</option>
+                  <option value="hidden">Hidden Morphogens (ch 4–6)</option>
+                </select>
+              </label>
+              <p id="nca-pack-desc" class="explanation">
+                Pre-trained offline with PyTorch (`scripts/train_nca.py`) and running real 60 fps MLP forward passes in TypeScript.
+              </p>
+            </section>
+
+            <section class="panel" style="margin-top: 0.75rem;">
+              <h2>Scalpel Cut &amp; Regeneration</h2>
+              <label class="field">
+                <span class="field-line">
+                  <span>Scalpel brush radius (cells)</span>
+                  <output id="nca-cut-radius-val" for="nca-cut-radius">3.5</output>
+                </span>
+                <input
+                  id="nca-cut-radius"
+                  type="range"
+                  min="1.5"
+                  max="7.0"
+                  step="0.5"
+                  value="3.5"
+                />
+              </label>
+              <div class="tool-actions">
+                <button type="button" id="nca-quick-35" class="danger-btn">Cut 35% Right</button>
+                <button type="button" id="nca-quick-45" class="danger-btn">Cut 45% Bottom</button>
+              </div>
+              <div class="tool-actions">
+                <button type="button" id="nca-grow-88">Regrow from Seed</button>
+                <button type="button" id="nca-zero-seed">Single Cell Seed</button>
+              </div>
+              <div class="check-list">
+                <label class="check-item">
+                  <input type="checkbox" id="nca-show-contours" /> Bio-CAD iso-contours
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="nca-show-target" checked /> Target reference thumbnail
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="nca-baseplate" checked /> Add 1.0 mm STL baseplate
+                </label>
+              </div>
+              <p class="explanation">
+                Drag across the tissue with the red <strong>Scalpel</strong> to excise 35–50% of living cells and inspect live <code>L2</code> recovery.
+              </p>
+            </section>
+          </div>
+
+          <!-- Tab 3: Swarm Graph-NCA -->
+          <div id="panel-swarm" hidden>
+            <section class="panel">
+              <h2>Decentralized Swarm GNCA</h2>
+              <label class="field">
+                Target Swarm Morphology
+                <select id="swarm-morph">
+                  <option value="ring">Self-Healing Ring (Consensus)</option>
+                  <option value="bridge">Canyon Truss Bridge (2-Bank)</option>
+                  <option value="gripper">2-Jaw Soft Gripper + Payload</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-line">
+                  <span>Active robot count</span>
+                  <output id="swarm-count-val" for="swarm-count">36</output>
+                </span>
+                <input id="swarm-count" type="range" min="25" max="50" step="1" value="36" />
+              </label>
+              <label class="field">
+                <span class="field-line">
+                  <span>Local sensing radius R (px)</span>
+                  <output id="swarm-radius-val" for="swarm-radius">122</output>
+                </span>
+                <input id="swarm-radius" type="range" min="75" max="170" step="2" value="122" />
+              </label>
+            </section>
+
+            <section class="panel" style="margin-top: 0.75rem;">
+              <h2>Swarm Interventions</h2>
+              <div class="tool-grid" role="group" aria-label="Swarm interaction tool">
+                <button type="button" data-swarm-tool="delete" aria-pressed="true">
+                  Delete Robots
+                </button>
+                <button type="button" data-swarm-tool="spawn" aria-pressed="false">
+                  Add Robot
+                </button>
+                <button type="button" data-swarm-tool="drag" aria-pressed="false">
+                  Drag Payload
+                </button>
+                <button type="button" id="swarm-quick-cut" class="danger-btn">
+                  Amputate 25%
+                </button>
+              </div>
+              <div class="check-list">
+                <label class="check-item">
+                  <input type="checkbox" id="swarm-show-edges" checked /> Local comms edges (d ≤ R)
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="swarm-show-morphogen" checked /> Morphogen / polarity state
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="swarm-show-guides" checked /> Physical bank / payload guides
+                </label>
+              </div>
+              <p class="explanation">
+                Robots communicate strictly with neighbors inside radius <code>R</code>—zero central controller. Hover any robot to inspect its sensing disk.
+              </p>
+            </section>
+          </div>
+
+          <!-- Shared Simulation Loop Settings -->
+          <section class="panel">
+            <h2>Simulation Loop</h2>
+            <label class="field">
+              <span class="field-line">
+                <span>Steps per frame</span>
+                <output id="sim-speed-val" for="sim-speed">4×</output>
+              </span>
+              <input id="sim-speed" type="range" min="1" max="24" step="1" value="4" />
+            </label>
+            <label class="field">
+              Deterministic Seed
+              <span class="seed-row">
+                <input id="sim-seed" type="number" min="1" step="1" value="1207" />
+                <button id="btn-new-seed" type="button">New</button>
+              </span>
+            </label>
+          </section>
+        </aside>
+      </div>
+
+      <section class="learn-section" aria-labelledby="learn-heading">
+        <div class="learn-header">
+          <p class="eyebrow">Mathematical models &amp; interactive experiments</p>
+          <h2 id="learn-heading">Experiments &amp; Bio-CAD Verification</h2>
+        </div>
+        <div class="learn-grid">
+          <article class="learn-card">
+            <h3>1. Anisotropic Gray-Scott PDE</h3>
+            <p class="formula">∂v/∂t = ∇·(D<sub>v</sub>(x)∇v) + uv² − (F+k)v</p>
+            <p>
+              Conservative 9-point symmetric tensor diffusion steers pore channels along user-painted stress lines while automatic substepping enforces <code>D<sub>max</sub>·Δt/Δx² &lt; 0.25</code>.
+            </p>
+            <div class="learn-actions">
+              <button type="button" data-demo="gs-aniso">Run Oriented Bone Scaffold</button>
+            </div>
+          </article>
+
+          <article class="learn-card">
+            <h3>2. Printability &amp; 2.5D STL</h3>
+            <p class="formula">SSA = L / A &nbsp;|&nbsp; d<sub>min</sub> ≥ d<sub>nozzle</sub></p>
+            <p>
+              Marching Squares extracts closed iso-contours while exact 2D EDT + Zhang-Suen medial skeletons detect unprintable floating islands and sub-nozzle walls before watertight STL export.
+            </p>
+            <div class="learn-actions">
+              <button type="button" data-demo="gs-labyrinth">Inspect Cooling Labyrinth</button>
+            </div>
+          </article>
+
+          <article class="learn-card">
+            <h3>3. Self-Healing Sobel NCA</h3>
+            <p class="formula">s<sub>t+1</sub> = s<sub>t</sub> + m<sub>p=0.5</sub> · MLP<sub>48→64→16</sub>(Id, ∇<sub>x</sub>, ∇<sub>y</sub>)</p>
+            <p>
+              Excising 35% of tissue creates asymmetric Sobel gradients at the wound boundary, triggering decentralized regrowth that cuts L2 error by ≥ 75% within 120 async ticks.
+            </p>
+            <div class="learn-actions">
+              <button type="button" data-demo="nca-heal">Cut 35% &amp; Watch Regrowth</button>
+            </div>
+          </article>
+
+          <article class="learn-card">
+            <h3>4. Swarm Graph-NCA Healing</h3>
+            <p class="formula">m<sub>i</sub> ← Aggregate<sub>j∈N<sub>R</sub>(i)</sub>(s<sub>j</sub>, Δp<sub>ij</sub>)</p>
+            <p>
+              36 autonomous robots sense neighbors solely within radius <code>R</code> to self-assemble rings, canyon bridges, and 2-jaw grippers—reclosing gaps automatically after amputation.
+            </p>
+            <div class="learn-actions">
+              <button type="button" data-demo="swarm-heal">Amputate Bridge &amp; Re-Span</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
