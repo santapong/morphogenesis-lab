@@ -2,6 +2,13 @@
 
 Interactive **Bio-CAD & Self-Healing Morphogenesis Workbench** built with Vite, TypeScript, Canvas 2D, and Vitest with zero external runtime dependencies.
 
+## Live Demo
+
+- **Live Workbench (GitHub Pages)**: [https://santapong.github.io/morphogenesis-lab/](https://santapong.github.io/morphogenesis-lab/)
+- **Source Repository**: [https://github.com/santapong/morphogenesis-lab](https://github.com/santapong/morphogenesis-lab)
+
+Automatically tested (`npm test`) and deployed to GitHub Pages on pushes to `main` via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) (`BASE_PATH=/morphogenesis-lab/`).
+
 ## Modules
 
 1. **Gray-Scott Reaction-Diffusion Bio-CAD (`src/grayscott.ts`)**
